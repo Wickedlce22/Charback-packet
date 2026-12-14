@@ -99,6 +99,22 @@ function supplied(label: string, value: string, missingPrompt: string): string {
   return cleanValue ? `${label}: ${cleanValue}` : `[${missingPrompt}]`;
 }
 
+function suppliedShippingDetails(
+  draft: PacketDraft,
+  missingPrompt: string,
+): string[] {
+  const details: string[] = [];
+  if (draft.fulfillmentDetails.trim()) {
+    details.push(
+      `Shipping & delivery timeline: ${draft.fulfillmentDetails.trim()}`,
+    );
+  }
+  if (draft.trackingReference.trim()) {
+    details.push(`Carrier & tracking number: ${draft.trackingReference.trim()}`);
+  }
+  return details.length > 0 ? details : [`[${missingPrompt}]`];
+}
+
 export function buildNarrative(draft: PacketDraft): string {
   const orderDate = draft.orderDate
     ? ` placed on ${draft.orderDate}`
@@ -114,10 +130,9 @@ export function buildNarrative(draft: PacketDraft): string {
         draft.transactionSignals,
         "Add verifiable authorization or account-match signals, if available",
       ),
-      supplied(
-        "Fulfillment details supplied",
-        draft.fulfillmentDetails,
-        "Add the fulfillment record, if relevant",
+      ...suppliedShippingDetails(
+        draft,
+        "Add shipping or delivery details, if relevant",
       ),
       supplied(
         "Customer communication supplied",
@@ -128,15 +143,9 @@ export function buildNarrative(draft: PacketDraft): string {
     product_not_received: [
       "To address the product-not-received claim, review the following order and fulfillment information supplied for this case:",
       caseReference,
-      supplied(
-        "Fulfillment timeline supplied",
-        draft.fulfillmentDetails,
-        "Add the processing and shipment timeline, if available",
-      ),
-      supplied(
-        "Tracking reference supplied",
-        draft.trackingReference,
-        "Add the carrier and tracking reference, if available",
+      ...suppliedShippingDetails(
+        draft,
+        "Add shipping and tracking details, if available",
       ),
       supplied(
         "Customer communication supplied",

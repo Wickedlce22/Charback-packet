@@ -79,7 +79,13 @@ function isDraftId(value: unknown): value is string {
 }
 
 function cleanCheckoutQuery(): void {
-  window.history.replaceState({}, "", window.location.pathname);
+  const params = new URLSearchParams(window.location.search);
+  params.delete("checkout");
+  params.delete("draft_id");
+  params.delete("session_id");
+  const search = params.toString();
+  const url = `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`;
+  window.history.replaceState(window.history.state, "", url);
 }
 
 function App() {
@@ -332,6 +338,31 @@ function App() {
     setNotice("Saved case and checkout details cleared from this browser.");
   }
 
+  function handleStartNewCase(): void {
+    if (
+      (JSON.stringify(draft) !== JSON.stringify(EMPTY_DRAFT) || isPaid) &&
+      !window.confirm(
+        "Start a new case? Your current case and checkout recovery details will be cleared from this browser.",
+      )
+    ) {
+      return;
+    }
+
+    const clearError = clearSavedCase();
+    if (clearError) {
+      setNotice(clearError);
+      return;
+    }
+
+    cleanCheckoutQuery();
+    handledReceipt.current = "";
+    setDraft(EMPTY_DRAFT);
+    setFormErrors([]);
+    setIsPaid(false);
+    setRecovery(null);
+    setNotice("New case started. Your previous case and checkout details were cleared.");
+  }
+
   async function handleDownload(): Promise<void> {
     try {
       await downloadPacket(draft);
@@ -493,23 +524,22 @@ function App() {
           {(draft.reason === "product_not_received" || draft.reason === "fraudulent") && (
             <div className="field-grid">
               <label className="field">
-                <span>Fulfillment details <span className="optional">OPTIONAL</span></span>
+                <span>Shipping &amp; delivery timeline <span className="optional">OPTIONAL</span></span>
                 <textarea
                   maxLength={3000}
                   rows={4}
                   value={draft.fulfillmentDetails}
                   onChange={(event) => updateDraft({ fulfillmentDetails: event.target.value })}
-                  placeholder="Dates, carrier status, pickup, or service completion. State only what your records show."
+                  placeholder="e.g., Order processed Nov 24, shipped Nov 25 via USPS, last scanned at regional hub Nov 29."
                 />
               </label>
               <label className="field">
-                <span>Carrier and tracking reference <span className="optional">OPTIONAL</span></span>
-                <textarea
+                <span>Carrier &amp; tracking number <span className="optional">OPTIONAL</span></span>
+                <input
                   maxLength={1000}
-                  rows={4}
                   value={draft.trackingReference}
                   onChange={(event) => updateDraft({ trackingReference: event.target.value })}
-                  placeholder="Carrier name and tracking reference; redact unnecessary personal details."
+                  placeholder="e.g., USPS 9400111899223456789012"
                 />
               </label>
             </div>
@@ -589,26 +619,37 @@ function App() {
           </fieldset>
 
           <div className="form-footer">
-            {isPaid ? (
+            <div className="form-actions">
+              {isPaid ? (
+                <button
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => void handleDownload()}
+                >
+                  Download my packet <span aria-hidden="true">↓</span>
+                </button>
+              ) : (
+                <button
+                  className="button button-primary"
+                  type="submit"
+                  disabled={isCheckingOut || isVerifying}
+                >
+                  {isCheckingOut ? "Opening secure checkout…" : "Build my packet — $12"}
+                  {!isCheckingOut && <span aria-hidden="true">→</span>}
+                </button>
+              )}
               <button
-                className="button button-primary"
+                className="button button-secondary"
                 type="button"
-                onClick={() => void handleDownload()}
+                disabled={!draftLoaded || isCheckingOut || isVerifying}
+                onClick={handleStartNewCase}
               >
-                Download my packet <span aria-hidden="true">↓</span>
+                Start new case
               </button>
-            ) : (
-              <button
-                className="button button-primary"
-                type="submit"
-                disabled={isCheckingOut || isVerifying}
-              >
-                {isCheckingOut ? "Opening secure checkout…" : "Build my packet — $12"}
-                {!isCheckingOut && <span aria-hidden="true">→</span>}
-              </button>
-            )}
+            </div>
             <span className="secure-caption">
-              <span aria-hidden="true">▣</span> Secure one-time checkout
+              <span aria-hidden="true">{isPaid ? "✓" : "▣"}</span>{" "}
+              {isPaid ? "Paid - ready to download" : "Secure one-time checkout"}
             </span>
           </div>
           <p className="form-disclaimer">
@@ -673,6 +714,19 @@ function App() {
               <li><span>2</span><div><strong>Review your outline</strong><small>See a checklist for this dispute reason.</small></div></li>
               <li><span>3</span><div><strong>Download your packet</strong><small>Pay once, then export a PDF.</small></div></li>
             </ol>
+          </section>
+
+          <section className="another-packet-card">
+            <h3>Need another packet?</h3>
+            <p>Start fresh to prepare a response for a different dispute.</p>
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={!draftLoaded || isCheckingOut || isVerifying}
+              onClick={handleStartNewCase}
+            >
+              Start new case
+            </button>
           </section>
         </aside>
       </div>

@@ -598,6 +598,13 @@ a {
   margin-top: 25px;
 }
 
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .button {
   min-height: 47px;
   display: inline-flex;
@@ -637,6 +644,17 @@ a {
 .button-primary span {
   font-size: 17px;
   font-weight: 400;
+}
+
+.button-secondary {
+  border: 1px solid #dfe5df;
+  background: #fff;
+  color: #48615a;
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: #aac7b8;
+  background: #f5f9f5;
 }
 
 .secure-caption {
@@ -883,6 +901,33 @@ a {
   font-size: 9px;
 }
 
+.another-packet-card {
+  display: grid;
+  gap: 9px;
+  padding: 18px 19px;
+  border: 1px solid #e5e9e3;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.another-packet-card h3 {
+  margin: 0;
+  color: #394846;
+  font-size: 12px;
+}
+
+.another-packet-card p {
+  margin: 0;
+  color: #85918d;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.another-packet-card .button {
+  width: 100%;
+  min-height: 40px;
+}
+
 .page-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1013,12 +1058,17 @@ a {
   }
 
   .form-footer {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
     gap: 10px;
   }
 
-  .button-primary {
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .form-actions .button {
     width: 100%;
   }
 

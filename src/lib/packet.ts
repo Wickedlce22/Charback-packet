@@ -84,8 +84,8 @@ export async function createPacketPdf(draft: PacketDraft): Promise<jsPDF> {
   addSection("MERCHANT-PROVIDED CASE NOTES");
   const noteFields: Array<[string, string]> = [
     ["Transaction or identity signals", draft.transactionSignals],
-    ["Fulfillment details", draft.fulfillmentDetails],
-    ["Tracking reference", draft.trackingReference],
+    ["Shipping & delivery timeline", draft.fulfillmentDetails],
+    ["Carrier & tracking number", draft.trackingReference],
     ["Product listing description", draft.listingDescription],
     ["Customer messages", draft.customerMessages],
     ["Disclosed policies", draft.policyDetails],

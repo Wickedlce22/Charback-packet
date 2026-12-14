@@ -9,6 +9,7 @@ describe("packet PDF generation", () => {
       orderId: "DEMO-1042",
       productName: "Canvas tote",
       reason: "product_not_received",
+      checkedEvidenceIds: ["notreceived-order"],
       trackingReference: "Carrier reference 123",
     });
     const content = pdf.output("arraybuffer");
@@ -16,7 +17,11 @@ describe("packet PDF generation", () => {
 
     expect(pdfText.startsWith("%PDF-")).toBe(true);
     expect(pdfText).toContain("Response draft and evidence checklist");
-    expect(pdfText).toContain("Tracking reference supplied");
+    expect(pdfText).toContain("Carrier & tracking number: Carrier reference 123");
     expect(pdfText).toContain("(EVIDENCE CHECKLIST)");
+    expect(pdfText).toContain("[x] Order confirmation and item details");
+    expect(pdfText).toContain("[ ] Fulfillment timeline");
+    expect(pdfText).not.toContain("\u2611");
+    expect(pdfText).not.toContain("\u2610");
   });
 });

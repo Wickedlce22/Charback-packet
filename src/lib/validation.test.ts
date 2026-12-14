@@ -41,12 +41,14 @@ describe("reason-specific packet content", () => {
     const draft = validDraft({ reason: "product_not_received" });
     const narrative = buildNarrative(draft);
 
-    expect(narrative).toContain("[Add the processing and shipment timeline, if available]");
+    expect(narrative).toContain("[Add shipping and tracking details, if available]");
+    expect(narrative).not.toContain("Shipping & delivery timeline:");
+    expect(narrative).not.toContain("Carrier & tracking number:");
     expect(narrative).not.toMatch(/was delivered|delivery was confirmed/i);
     expect(EVIDENCE_CHECKLISTS.product_not_received).toHaveLength(6);
   });
 
-  it("uses the supplied tracking reference without reusing fraud-only details", () => {
+  it("uses the tracking number without leaving a gap for a blank timeline", () => {
     const draft = validDraft({
       reason: "product_not_received",
       transactionSignals: "This should be cleared on reason change.",
@@ -54,9 +56,25 @@ describe("reason-specific packet content", () => {
     });
     const narrative = buildNarrative(draft);
 
-    expect(narrative).toContain("Tracking reference supplied: Carrier reference 123");
+    expect(narrative).toContain("Carrier & tracking number: Carrier reference 123");
+    expect(narrative).not.toContain("[Add shipping and tracking details, if available]");
+    expect(narrative).not.toContain("Shipping & delivery timeline:");
     expect(narrative).not.toContain("This should be cleared");
     expect(EVIDENCE_CHECKLISTS.fraudulent.length).toBeGreaterThan(0);
     expect(EVIDENCE_CHECKLISTS.product_unacceptable.length).toBeGreaterThan(0);
+  });
+
+  it("uses the timeline without leaving a gap for a blank tracking number", () => {
+    const draft = validDraft({
+      reason: "product_not_received",
+      fulfillmentDetails: "Shipped Nov 25 and last scanned Nov 29.",
+    });
+    const narrative = buildNarrative(draft);
+
+    expect(narrative).toContain(
+      "Shipping & delivery timeline: Shipped Nov 25 and last scanned Nov 29.",
+    );
+    expect(narrative).not.toContain("[Add shipping and tracking details, if available]");
+    expect(narrative).not.toContain("Carrier & tracking number:");
   });
 });
