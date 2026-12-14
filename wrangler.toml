@@ -1,0 +1,7 @@
+name = "chargeback-packet"
+compatibility_date = "2026-12-13"
+pages_build_output_dir = "./dist"
+
+[[kv_namespaces]]
+binding = "DRAFTS_KV"
+id = "b775ffa1008b4a10976007c30f249d28"

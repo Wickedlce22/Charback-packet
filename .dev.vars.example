@@ -1,0 +1,2 @@
+STRIPE_SECRET_KEY=sk_test_replace_with_your_key
+STRIPE_PRICE_ID=price_replace_with_your_price_id
