@@ -17,6 +17,7 @@ interface StripeSession {
   id?: unknown;
   mode?: unknown;
   payment_status?: unknown;
+  amount_subtotal?: unknown;
   amount_total?: unknown;
   currency?: unknown;
   metadata?: unknown;
@@ -39,11 +40,7 @@ function hasExpectedPrice(
       return false;
     }
     const price: StripePriceSummary = item.price;
-    return (
-      price.id === expectedPriceId &&
-      price.currency === "usd" &&
-      price.unit_amount === 1200
-    );
+    return price.id === expectedPriceId;
   });
 }
 
@@ -119,24 +116,28 @@ export async function onRequestPost({
   }
 
   const metadata = sessionValue.metadata;
+  if (sessionValue.payment_status !== "paid") {
+    return jsonResponse(
+      { error: "Stripe has not confirmed payment for this checkout yet.", code: "PAYMENT_NOT_COMPLETE" },
+      402,
+    );
+  }
+  const hasExpectedSubtotal =
+    sessionValue.amount_subtotal === 1200 && sessionValue.currency === "usd";
   if (
     sessionValue.id !== sessionId ||
     sessionValue.mode !== "payment" ||
     !isRecord(metadata) ||
     metadata.draft_id !== draftId ||
-    !hasExpectedPrice(sessionValue.line_items, env.STRIPE_PRICE_ID) ||
-    sessionValue.amount_total !== 1200 ||
+    (!hasExpectedPrice(sessionValue.line_items, env.STRIPE_PRICE_ID) &&
+      !hasExpectedSubtotal) ||
+    typeof sessionValue.amount_total !== "number" ||
+    sessionValue.amount_total < 1200 ||
     sessionValue.currency !== "usd"
   ) {
     return jsonResponse(
       { error: "This checkout does not match the expected $12 case packet.", code: "CHECKOUT_MISMATCH" },
       403,
-    );
-  }
-  if (sessionValue.payment_status !== "paid") {
-    return jsonResponse(
-      { error: "Stripe has not confirmed payment for this checkout yet.", code: "PAYMENT_NOT_COMPLETE" },
-      402,
     );
   }
 
